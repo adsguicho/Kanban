@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gerenciamento de Cotações</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --urgent: #9b59b6;
+            --light: #ecf0f1;
+            --dark: #34495e;
+            --gray: #95a5a6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+        }
+
+        nav li {
+            margin-left: 1.5rem;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        nav a:hover, nav a.active {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        main {
+            padding: 2rem 0;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .page-title {
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: var(--secondary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        /* Dashboard Styles */
+        .filters {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            color: var(--gray);
+        }
+
+        .stat-card .number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card.status-ok {
+            border-left: 5px solid var(--success);
+        }
+
+        .stat-card.status-warning {
+            border-left: 5px solid var(--warning);
+        }
+
+        .stat-card.status-danger {
+            border-left: 5px solid var(--danger);
+        }
+
+        .stat-card.status-urgent {
+            border-left: 5px solid var(--urgent);
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        /* Kanban Styles */
+        .kanban-container {
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+
+        .kanban-board {
+            display: flex;
+            gap: 1rem;
+            min-width: 100%;
+        }
+
+        .kanban-column {
+            background-color: #eef2f7;
+            border-radius: 8px;
+            padding: 1rem;
+            min-width: 280px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .kanban-column h3 {
+            margin-bottom: 1rem;
+            text-align: center;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .kanban-cards {
+            min-height: 100px;
+        }
+
+        .kanban-card {
+            background-color: white;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .kanban-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .kanban-card.sla-0 {
+            border-left: 4px solid var(--success);
+        }
+
+        .kanban-card.sla-1 {
+            border-left: 4px solid var(--warning);
+        }
+
+        .kanban-card.sla-2 {
+            border-left: 4px solid var(--danger);
+        }
+
+        .kanban-card.sla-3 {
+            border-left: 4px solid var(--urgent);
+        }
+
+        .kanban-card h4 {
+            margin-bottom: 0.5rem;
+        }
+
+        .kanban-card p {
+            margin-bottom: 0.25rem;
+            font-size: 0.9rem;
+        }
+
+        .card-days {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-top: 0.5rem;
+        }
+
+        .days-green {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: var(--success);
+        }
+
+        .days-yellow {
+            background-color: rgba(243, 156, 18, 0.2);
+            color: var(--warning);
+        }
+
+        .days-red {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: var(--danger);
+        }
+
+        .days-purple {
+            background-color: rgba(155, 89, 182, 0.2);
+            color: var(--urgent);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            display: none;
+        }
+
+        .modal {
+            background-color: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-section h3 {
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 3rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 1rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #eee;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -2rem;
+            top: 0.25rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--secondary);
+        }
+
+        .timeline-date {
+            font-size: 0.85rem;
+            color: var(--gray);
+        }
+
+        .timeline-content {
+            background-color: #f9f9f9;
+            padding: 1rem;
+            border-radius: 4px;
+        }
+
+        .file-upload {
+            border: 2px dashed #ddd;
+            padding: 1.5rem;
+            text-align: center;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            cursor: pointer;
+        }
+
+        .file-upload:hover {
+            border-color: var(--secondary);
+        }
+
+        .file-list {
+            list-style: none;
+        }
+
+        .file-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .file-list li:last-child {
+            border-bottom: none;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #ddd;
+            text-align: right;
+        }
+
+        /* Table Styles */
+        .table-container {
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        th:hover {
+            background-color: #e9ecef;
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .priority-high {
+            background-color: rgba(231, 76, 60, 0.1);
+        }
+
+        .priority-medium {
+            background-color: rgba(243, 156, 18, 0.1);
+        }
+
+        .priority-low {
+            background-color: rgba(46, 204, 113, 0.1);
+        }
+
+        .priority-max {
+            background-color: rgba(155, 89, 182, 0.1);
+        }
+
+        .badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .badge-success {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background-color: rgba(243, 156, 18, 0.2);
+            color: var(--warning);
+        }
+
+        .badge-danger {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: var(--danger);
+        }
+
+        .badge-urgent {
+            background-color: rgba(155, 89, 182, 0.2);
+            color: var(--urgent);
+        }
+
+        /* Responsive Styles */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            nav ul {
+                justify-content: center;
+            }
+
+            .stats-cards, .charts-container {
+                grid-template-columns: 1fr;
+            }
+
+            .kanban-board {
+                flex-direction: column;
+            }
+
+            .kanban-column {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container header-content">
+            <div class="logo">Sistema de Cotações</div>
+            <nav>
+                <ul>
+                    <li><a href="#" class="nav-link active" data-page="dashboard">Dashboard</a></li>
+                    <li><a href="#" class="nav-link" data-page="kanban">Kanban</a></li>
+                    <li><a href="#" class="nav-link" data-page="prioridades">Prioridades</a></li>
+                    <li><a href="#" class="nav-link" data-page="relatorios">Relatórios</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Dashboard Page -->
+        <div id="dashboard" class="page active">
+            <div class="page-title">
+                <h1>Dashboard de Cotações</h1>
+                <button class="btn btn-primary" id="nova-cotacao">+ Nova Cotação</button>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="filter-cliente">Cliente</label>
+                    <select id="filter-cliente">
+                        <option value="">Todos os clientes</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-responsavel">Responsável</label>
+                    <select id="filter-responsavel">
+                        <option value="">Todos os responsáveis</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-status">Status</label>
+                    <select id="filter-status">
+                        <option value="">Todos os status</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="stats-cards">
+                <div class="stat-card status-ok">
+                    <h3>Cotações no Prazo</h3>
+                    <div class="number" id="count-prazo">12</div>
+                    <p>Dentro do SLA estabelecido</p>
+                </div>
+                <div class="stat-card status-warning">
+                    <h3>A Vencer (24h)</h3>
+                    <div class="number" id="count-vencer">5</div>
+                    <p>Próximas do prazo final</p>
+                </div>
+                <div class="stat-card status-danger">
+                    <h3>Cotações Atrasadas</h3>
+                    <div class="number" id="count-atrasadas">3</div>
+                    <p>Fora do prazo estabelecido</p>
+                </div>
+                <div class="stat-card status-urgent">
+                    <h3>Urgentes</h3>
+                    <div class="number" id="count-urgentes">2</div>
+                    <p>Necessitam atenção imediata</p>
+                </div>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>Tempo Médio por Etapa</h3>
+                    <canvas id="chart-tempo-medio"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Cotações por Status</h3>
+                    <canvas id="chart-status"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Performance de SLA</h3>
+                    <canvas id="chart-sla"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kanban Page -->
+        <div id="kanban" class="page">
+            <div class="page-title">
+                <h1>Kanban de Cotações</h1>
+                <button class="btn btn-primary" id="nova-cotacao-kanban">+ Nova Cotação</button>
+            </div>
+
+            <div class="kanban-container">
+                <div class="kanban-board" id="kanban-board">
+                    <!-- Columns will be generated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Prioridades Page -->
+        <div id="prioridades" class="page">
+            <div class="page-title">
+                <h1>Ranking de Prioridades</h1>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="filter-prioridade-cliente">Cliente</label>
+                    <select id="filter-prioridade-cliente">
+                        <option value="">Todos os clientes</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-prioridade-responsavel">Responsável</label>
+                    <select id="filter-prioridade-responsavel">
+                        <option value="">Todos os responsáveis</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="tabela-prioridades">
+                    <thead>
+                        <tr>
+                            <th data-sort="cliente">Cliente</th>
+                            <th data-sort="valor">Valor (R$)</th>
+                            <th data-sort="dias">Dias em Aberto</th>
+                            <th data-sort="prioridade">Prioridade</th>
+                            <th data-sort="status">Status</th>
+                            <th>Responsável</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be generated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Relatórios Page -->
+        <div id="relatorios" class="page">
+            <div class="page-title">
+                <h1>Relatórios e Análises</h1>
+                <button class="btn btn-primary" id="exportar-relatorio">Exportar Relatório</button>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>Tempo Médio por Etapa (Detalhado)</h3>
+                    <canvas id="chart-tempo-detalhado"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Produtividade por Responsável</h3>
+                    <canvas id="chart-produtividade"></canvas>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="tabela-relatorios">
+                    <thead>
+                        <tr>
+                            <th>Responsável</th>
+                            <th>Cotações Finalizadas</th>
+                            <th>Tempo Médio (dias)</th>
+                            <th>Dentro do SLA</th>
+                            <th>Taxa de Sucesso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be generated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Detalhes da Cotação -->
+    <div class="modal-overlay" id="modal-detalhes">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Detalhes da Cotação</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <h3>Informações Gerais</h3>
+                    <div class="form-group">
+                        <label for="detalhes-codigo">Código</label>
+                        <input type="text" id="detalhes-codigo" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="detalhes-cliente">Cliente</label>
+                        <input type="text" id="detalhes-cliente" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="detalhes-produto">Produto/Serviço</label>
+                        <input type="text" id="detalhes-produto" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="detalhes-valor">Valor Estimado (R$)</label>
+                        <input type="text" id="detalhes-valor" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="detalhes-prazo">Prazo Limite</label>
+                        <input type="text" id="detalhes-prazo" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="detalhes-responsavel">Responsável</label>
+                        <select id="detalhes-responsavel">
+                            <!-- Options will be populated by JavaScript -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Timeline</h3>
+                    <div class="timeline" id="detalhes-timeline">
+                        <!-- Timeline items will be generated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Observações</h3>
+                    <div class="form-group">
+                        <textarea id="detalhes-observacoes" placeholder="Adicione observações sobre esta cotação..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" id="salvar-observacoes">Salvar Observações</button>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Anexos</h3>
+                    <div class="file-upload" id="upload-area">
+                        <p>Arraste arquivos aqui ou clique para selecionar</p>
+                        <input type="file" id="file-input" multiple style="display: none;">
+                    </div>
+                    <ul class="file-list" id="lista-anexos">
+                        <!-- File list will be generated by JavaScript -->
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="enviar-notificacao">Enviar Notificação</button>
+                <button class="btn" id="fechar-modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data for the application
+        const sampleData = {
+            clients: ['Empresa ABC', 'Comércio XYZ', 'Indústria 123', 'Serviços LTDA', 'Tech Solutions'],
+            responsibles: ['João Silva', 'Maria Santos', 'Pedro Costa', 'Ana Oliveira', 'Carlos Souza'],
+            statuses: ['A Receber', 'Em análise técnica', 'Aguardando fornecedores', 'Recebido fornecedor', 'Comparação', 'Aprovação', 'Cotação enviada'],
+            quotes: [
+                {
+                    id: 1,
+                    code: 'COT-2023-001',
+                    client: 'Empresa ABC',
+                    product: 'Serviço de consultoria',
+                    value: 12500,
+                    created: '2023-10-15',
+                    deadline: '2023-10-22',
+                    status: 'A Receber',
+                    responsible: 'João Silva',
+                    history: [
+                        { date: '2023-10-15 09:30', step: 'Criação', responsible: 'Sistema' },
+                        { date: '2023-10-15 10:15', step: 'A Receber', responsible: 'João Silva' }
+                    ],
+                    notes: 'Cliente solicitou urgência na análise.',
+                    attachments: []
+                },
+                {
+                    id: 2,
+                    code: 'COT-2023-002',
+                    client: 'Comércio XYZ',
+                    product: 'Fornecimento de material',
+                    value: 8700,
+                    created: '2023-10-10',
+                    deadline: '2023-10-17',
+                    status: 'Em análise técnica',
+                    responsible: 'Maria Santos',
+                    history: [
+                        { date: '2023-10-10 14:20', step: 'Criação', responsible: 'Sistema' },
+                        { date: '2023-10-10 14:45', step: 'A Receber', responsible: 'Maria Santos' },
+                        { date: '2023-10-11 09:15', step: 'Em análise técnica', responsible: 'Maria Santos' }
+                    ],
+                    notes: '',
+                    attachments: ['orcamento_fornecedor.pdf']
+                },
+                {
+                    id: 3,
+                    code: 'COT-2023-003',
+                    client: 'Indústria 123',
+                    product: 'Equipamentos industriais',
+                    value: 45600,
+                    created: '2023-10-05',
+                    deadline: '2023-10-12',
+                    status: 'Aguardando fornecedores',
+                    responsible: 'Pedro Costa',
+                    history: [
+                        { date: '2023-10-05 11:10', step: 'Criação', responsible: 'Sistema' },
+                        { date: '2023-10-05 11:30', step: 'A Receber', responsible: 'Pedro Costa' },
+                        { date: '2023-10-06 08:45', step: 'Em análise técnica', responsible: 'Pedro Costa' },
+                        { date: '2023-10-09 10:20', step: 'Aguardando fornecedores', responsible: 'Pedro Costa' }
+                    ],
+                    notes: 'Aguardando retorno de 3 fornecedores.',
+                    attachments: ['especificacoes_tecnicas.pdf', 'fotos_equipamento.jpg']
+                },
+                {
+                    id: 4,
+                    code: 'COT-2023-004',
+                    client: 'Serviços LTDA',
+                    product: 'Software customizado',
+                    value: 32000,
+                    created: '2023-10-18',
+                    deadline: '2023-10-25',
+                    status: 'Recebido fornecedor',
+                    responsible: 'Ana Oliveira',
+                    history: [
+                        { date: '2023-10-18 15:40', step: 'Criação', responsible: 'Sistema' },
+                        { date: '2023-10-18 16:00', step: 'A Receber', responsible: 'Ana Oliveira' },
+                        { date: '2023-10-19 09:30', step: 'Em análise técnica', responsible: 'Ana Oliveira' },
+                        { date: '2023-10-19 14:15', step: 'Aguardando fornecedores', responsible: 'Ana Oliveira' },
+                        { date: '2023-10-20 11:20', step: 'Recebido fornecedor', responsible: 'Ana Oliveira' }
+                    ],
+                    notes: '',
+                    attachments: ['proposta_tecnica.pdf']
+                },
+                {
+                    id: 5,
+                    code: 'COT-2023-005',
+                    client: 'Tech Solutions',
+                    product: 'Manutenção preventiva',
+                    value: 9800,
+                    created: '2023-10-12',
+                    deadline: '2023-10-19',
+                    status: 'Comparação',
+                    responsible: 'Carlos Souza',
+                    history: [
+                        { date: '2023-10-12 13:25', step: 'Criação', responsible: 'Sistema' },
+                        { date: '2023-10-12 13:45', step: 'A Receber', responsible: 'Carlos Souza' },
+                        { date: '2023-10-13 10:10', step: 'Em análise técnica', responsible: 'Carlos Souza' },
+                        { date: '2023-10-16 09:30', step: 'Aguardando fornecedores', responsible: 'Carlos Souza' },
+                        { date: '2023-10-17 14:20', step: 'Recebido fornecedor', responsible: 'Carlos Souza' },
+                        { date: '2023-10-18 11:15', step: 'Comparação', responsible: 'Carlos Souza' }
+                    ],
+                    notes: 'Comparando propostas de 4 fornecedores.',
+                    attachments: ['comparativo_fornecedores.xlsx']
+                },
+                {
+                    id: 6,
+                    code: 'COT-2023-006',
+                    client: 'Empresa ABC',
+                    product: 'Treinamento corporativo',
+                    value: 15600,
+                    created: '2023-10-20',
+                    deadline: '2023-10-27',
+                    status: 'Aprovação',
+                    responsible: 'João Silva',
+                    history: [
+                        { date: '2023-10-20 10:05', step: 'Criação', responsible: 'Sistema' },
+                        { date: '2023-10-20 10:30', step: 'A Receber', responsible: 'João Silva' },
+                        { date: '2023-10-20 14:45', step: 'Em análise técnica', responsible: 'João Silva' },
+                        { date: '2023-10-23 09:15', step: 'Aguardando fornecedores', responsible: 'João Silva' },
+                        { date: '2023-10-23 16:20', step: 'Recebido fornecedor', responsible: 'João Silva' },
+                        { date: '2023-10-24 11:10', step: 'Comparação', responsible: 'João Silva' },
+                        { date: '2023-10-24 15:30', step: 'Aprovação', responsible: 'João Silva' }
+                    ],
+                    notes: 'Aguardando aprovação do diretor financeiro.',
+                    attachments: ['proposta_comercial.pdf', 'cronograma_treinamento.pdf']
+                },
+                {
+                    id: 7,
+                    code: 'COT-2023-007',
+                    client: 'Comércio XYZ',
+                    product: 'Sistema de segurança',
+                    value: 23400,
+                    created: '2023-10-08',
+                    deadline: '2023-10-15',
+                    status: 'Cotação enviada',
+                    responsible: 'Maria Santos',
+                    history: [
+                        { date: '2023-10-08 11:30', step: 'Criação', responsible: 'Sistema' },
+                        { date: '2023-10-08 12:00', step: 'A Receber', responsible: 'Maria Santos' },
+                        { date: '2023-10-09 09:45', step: 'Em análise técnica', responsible: 'Maria Santos' },
+                        { date: '2023-10-10 14:20', step: 'Aguardando fornecedores', responsible: 'Maria Santos' },
+                        { date: '2023-10-11 10:15', step: 'Recebido fornecedor', responsible: 'Maria Santos' },
+                        { date: '2023-10-12 11:30', step: 'Comparação', responsible: 'Maria Santos' },
+                        { date: '2023-10-12 15:45', step: 'Aprovação', responsible: 'Maria Santos' },
+                        { date: '2023-10-13 09:20', step: 'Cotação enviada', responsible: 'Maria Santos' }
+                    ],
+                    notes: 'Cliente analisando proposta.',
+                    attachments: ['proposta_final.pdf', 'termos_garantia.pdf']
+                }
+            ]
+        };
+
+        // Application state
+        let appState = {
+            quotes: [],
+            currentFilters: {
+                client: '',
+                responsible: '',
+                status: ''
+            },
+            sortField: 'prioridade',
+            sortDirection: 'desc',
+            currentQuote: null
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initApp();
+            setupEventListeners();
+            renderDashboard();
+            renderKanban();
+            renderPriorities();
+            renderReports();
+        });
+
+        function initApp() {
+            // Load data from localStorage or use sample data
+            const savedQuotes = localStorage.getItem('quotes');
+            if (savedQuotes) {
+                appState.quotes = JSON.parse(savedQuotes);
+            } else {
+                appState.quotes = sampleData.quotes;
+                saveQuotes();
+            }
+
+            // Populate filter dropdowns
+            populateDropdown('filter-cliente', sampleData.clients);
+            populateDropdown('filter-responsavel', sampleData.responsibles);
+            populateDropdown('filter-status', sampleData.statuses);
+            populateDropdown('filter-prioridade-cliente', sampleData.clients);
+            populateDropdown('filter-prioridade-responsavel', sampleData.responsibles);
+            populateDropdown('detalhes-responsavel', sampleData.responsibles);
+        }
+
+        function populateDropdown(elementId, options) {
+            const dropdown = document.getElementById(elementId);
+            if (!dropdown) return;
+
+            // Clear existing options except the first one
+            while (dropdown.options.length > 1) {
+                dropdown.remove(1);
+            }
+
+            // Add new options
+            options.forEach(option => {
+                const opt = document.createElement('option');
+                opt.value = option;
+                opt.textContent = option;
+                dropdown.appendChild(opt);
+            });
+        }
+
+        function setupEventListeners() {
+            // Navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = this.getAttribute('data-page');
+                    showPage(page);
+                    
+                    // Update active link
+                    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Filters
+            document.getElementById('filter-cliente').addEventListener('change', function() {
+                appState.currentFilters.client = this.value;
+                renderDashboard();
+            });
+
+            document.getElementById('filter-responsavel').addEventListener('change', function() {
+                appState.currentFilters.responsible = this.value;
+                renderDashboard();
+            });
+
+            document.getElementById('filter-status').addEventListener('change', function() {
+                appState.currentFilters.status = this.value;
+                renderDashboard();
+            });
+
+            document.getElementById('filter-prioridade-cliente').addEventListener('change', renderPriorities);
+            document.getElementById('filter-prioridade-responsavel').addEventListener('change', renderPriorities);
+
+            // New quote buttons
+            document.getElementById('nova-cotacao').addEventListener('click', novaCotacao);
+            document.getElementById('nova-cotacao-kanban').addEventListener('click', novaCotacao);
+
+            // Table sorting
+            document.querySelectorAll('#tabela-prioridades th[data-sort]').forEach(th => {
+                th.addEventListener('click', function() {
+                    const field = this.getAttribute('data-sort');
+                    if (appState.sortField === field) {
+                        appState.sortDirection = appState.sortDirection === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        appState.sortField = field;
+                        appState.sortDirection = 'desc';
+                    }
+                    renderPriorities();
+                });
+            });
+
+            // Modal
+            document.querySelector('.modal-close').addEventListener('click', hideModal);
+            document.getElementById('fechar-modal').addEventListener('click', hideModal);
+            document.getElementById('salvar-observacoes').addEventListener('click', salvarObservacoes);
+            document.getElementById('enviar-notificacao').addEventListener('click', enviarNotificacao);
+            document.getElementById('detalhes-responsavel').addEventListener('change', reatribuirResponsavel);
+
+            // File upload
+            document.getElementById('upload-area').addEventListener('click', function() {
+                document.getElementById('file-input').click();
+            });
+
+            document.getElementById('file-input').addEventListener('change', handleFileUpload);
+
+            // Export report
+            document.getElementById('exportar-relatorio').addEventListener('click', exportarRelatorio);
+        }
+
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+
+            // Show the selected page
+            document.getElementById(pageId).classList.add('active');
+
+            // Refresh the page content if needed
+            if (pageId === 'dashboard') {
+                renderDashboard();
+            } else if (pageId === 'kanban') {
+                renderKanban();
+            } else if (pageId === 'prioridades') {
+                renderPriorities();
+            } else if (pageId === 'relatorios') {
+                renderReports();
+            }
+        }
+
+        function renderDashboard() {
+            const filteredQuotes = filterQuotes();
+            
+            // Update stats cards
+            updateStatsCards(filteredQuotes);
+            
+            // Render charts
+            renderTempoMedioChart(filteredQuotes);
+            renderStatusChart(filteredQuotes);
+            renderSLAChart(filteredQuotes);
+        }
+
+        function filterQuotes() {
+            return appState.quotes.filter(quote => {
+                if (appState.currentFilters.client && quote.client !== appState.currentFilters.client) return false;
+                if (appState.currentFilters.responsible && quote.responsible !== appState.currentFilters.responsible) return false;
+                if (appState.currentFilters.status && quote.status !== appState.currentFilters.status) return false;
+                return true;
+            });
+        }
+
+        function updateStatsCards(quotes) {
+            const today = new Date();
+            let noPrazo = 0, aVencer = 0, atrasadas = 0, urgentes = 0;
+            
+            quotes.forEach(quote => {
+                const deadline = new Date(quote.deadline);
+                const diffTime = deadline - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays > 1) {
+                    noPrazo++;
+                } else if (diffDays >= 0) {
+                    aVencer++;
+                } else if (diffDays > -3) {
+                    atrasadas++;
+                } else {
+                    urgentes++;
+                }
+            });
+            
+            document.getElementById('count-prazo').textContent = noPrazo;
+            document.getElementById('count-vencer').textContent = aVencer;
+            document.getElementById('count-atrasadas').textContent = atrasadas;
+            document.getElementById('count-urgentes').textContent = urgentes;
+        }
+
+        function renderTempoMedioChart(quotes) {
+            const ctx = document.getElementById('chart-tempo-medio').getContext('2d');
+            
+            // Calculate average time per step
+            const stepTimes = calculateStepTimes(quotes);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: stepTimes.labels,
+                    datasets: [{
+                        label: 'Tempo Médio (dias)',
+                        data: stepTimes.values,
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function calculateStepTimes(quotes) {
+            // This is a simplified calculation
+            // In a real application, you would calculate based on actual timestamps
+            const labels = ['A Receber', 'Análise', 'Fornecedores', 'Recebido', 'Comparação', 'Aprovação', 'Enviada'];
+            const values = [1, 2, 3, 1, 2, 1, 0];
+            
+            return { labels, values };
+        }
+
+        function renderStatusChart(quotes) {
+            const ctx = document.getElementById('chart-status').getContext('2d');
+            
+            // Count quotes by status
+            const statusCount = {};
+            sampleData.statuses.forEach(status => {
+                statusCount[status] = 0;
+            });
+            
+            quotes.forEach(quote => {
+                statusCount[quote.status]++;
+            });
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: sampleData.statuses,
+                    datasets: [{
+                        data: sampleData.statuses.map(status => statusCount[status]),
+                        backgroundColor: [
+                            'rgba(231, 76, 60, 0.7)',
+                            'rgba(241, 196, 15, 0.7)',
+                            'rgba(46, 204, 113, 0.7)',
+                            'rgba(52, 152, 219, 0.7)',
+                            'rgba(155, 89, 182, 0.7)',
+                            'rgba(52, 73, 94, 0.7)',
+                            'rgba(149, 165, 166, 0.7)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true
+                }
+            });
+        }
+
+        function renderSLAChart(quotes) {
+            const ctx = document.getElementById('chart-sla').getContext('2d');
+            
+            // Calculate SLA performance
+            const today = new Date();
+            let dentroSLA = 0, foraSLA = 0;
+            
+            quotes.forEach(quote => {
+                const deadline = new Date(quote.deadline);
+                if (deadline >= today) {
+                    dentroSLA++;
+                } else {
+                    foraSLA++;
+                }
+            });
+            
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Dentro do SLA', 'Fora do SLA'],
+                    datasets: [{
+                        data: [dentroSLA, foraSLA],
+                        backgroundColor: [
+                            'rgba(46, 204, 113, 0.7)',
+                            'rgba(231, 76, 60, 0.7)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true
+                }
+            });
+        }
+
+        function renderKanban() {
+            const kanbanBoard = document.getElementById('kanban-board');
+            kanbanBoard.innerHTML = '';
+            
+            // Create columns for each status
+            sampleData.statuses.forEach(status => {
+                const column = document.createElement('div');
+                column.className = 'kanban-column';
+                column.innerHTML = `<h3>${status}</h3>`;
+                
+                const cardsContainer = document.createElement('div');
+                cardsContainer.className = 'kanban-cards';
+                cardsContainer.id = `column-${status.replace(/\s+/g, '-')}`;
+                column.appendChild(cardsContainer);
+                
+                kanbanBoard.appendChild(column);
+            });
+            
+            // Add quotes to columns
+            appState.quotes.forEach(quote => {
+                addQuoteToKanban(quote);
+            });
+            
+            // Make cards draggable
+            initDragAndDrop();
+        }
+
+        function addQuoteToKanban(quote) {
+            const columnId = `column-${quote.status.replace(/\s+/g, '-')}`;
+            const column = document.getElementById(columnId);
+            if (!column) return;
+            
+            const today = new Date();
+            const created = new Date(quote.created);
+            const deadline = new Date(quote.deadline);
+            
+            const daysSinceCreation = Math.floor((today - created) / (1000 * 60 * 60 * 24));
+            const daysUntilDeadline = Math.floor((deadline - today) / (1000 * 60 * 60 * 24));
+            
+            let slaClass = 'sla-0';
+            let daysClass = 'days-green';
+            let daysText = `${daysUntilDeadline} dias`;
+            
+            if (daysUntilDeadline <= 0) {
+                slaClass = 'sla-3';
+                daysClass = 'days-purple';
+                daysText = 'URGENTE';
+            } else if (daysUntilDeadline <= 2) {
+                slaClass = 'sla-2';
+                daysClass = 'days-red';
+            } else if (daysUntilDeadline <= 5) {
+                slaClass = 'sla-1';
+                daysClass = 'days-yellow';
+            }
+            
+            const card = document.createElement('div');
+            card.className = `kanban-card ${slaClass}`;
+            card.draggable = true;
+            card.dataset.id = quote.id;
+            card.innerHTML = `
+                <h4>${quote.client}</h4>
+                <p><strong>Código:</strong> ${quote.code}</p>
+                <p><strong>Prazo:</strong> ${formatDate(quote.deadline)}</p>
+                <p><strong>Responsável:</strong> ${quote.responsible}</p>
+                <span class="card-days ${daysClass}">${daysText}</span>
+            `;
+            
+            card.addEventListener('click', () => {
+                showQuoteDetails(quote.id);
+            });
+            
+            column.appendChild(card);
+        }
+
+        function initDragAndDrop() {
+            const cards = document.querySelectorAll('.kanban-card');
+            const columns = document.querySelectorAll('.kanban-cards');
+            
+            cards.forEach(card => {
+                card.addEventListener('dragstart', dragStart);
+                card.addEventListener('dragend', dragEnd);
+            });
+            
+            columns.forEach(column => {
+                column.addEventListener('dragover', dragOver);
+                column.addEventListener('dragenter', dragEnter);
+                column.addEventListener('dragleave', dragLeave);
+                column.addEventListener('drop', dragDrop);
+            });
+        }
+
+        function dragStart() {
+            this.classList.add('dragging');
+        }
+
+        function dragEnd() {
+            this.classList.remove('dragging');
+        }
+
+        function dragOver(e) {
+            e.preventDefault();
+        }
+
+        function dragEnter(e) {
+            e.preventDefault();
+            this.classList.add('drag-over');
+        }
+
+        function dragLeave() {
+            this.classList.remove('drag-over');
+        }
+
+        function dragDrop() {
+            this.classList.remove('drag-over');
+            
+            const cardId = document.querySelector('.dragging').dataset.id;
+            const newStatus = this.parentElement.querySelector('h3').textContent;
+            
+            // Update quote status
+            const quote = appState.quotes.find(q => q.id == cardId);
+            if (quote && quote.status !== newStatus) {
+                // Add to history
+                quote.history.push({
+                    date: new Date().toISOString().split('T')[0],
+                    step: newStatus,
+                    responsible: 'Sistema'
+                });
+                
+                quote.status = newStatus;
+                saveQuotes();
+                renderKanban();
+            }
+        }
+
+        function renderPriorities() {
+            const table = document.getElementById('tabela-prioridades');
+            const tbody = table.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            const clientFilter = document.getElementById('filter-prioridade-cliente').value;
+            const responsibleFilter = document.getElementById('filter-prioridade-responsavel').value;
+            
+            let filteredQuotes = appState.quotes.filter(quote => {
+                if (clientFilter && quote.client !== clientFilter) return false;
+                if (responsibleFilter && quote.responsible !== responsibleFilter) return false;
+                return true;
+            });
+            
+            // Calculate priority for each quote
+            filteredQuotes = filteredQuotes.map(quote => {
+                const today = new Date();
+                const created = new Date(quote.created);
+                const daysOpen = Math.floor((today - created) / (1000 * 60 * 60 * 24));
+                
+                // Priority formula: weighted average of days open and quote value
+                const priority = (daysOpen * 0.6) + (quote.value / 10000 * 0.4);
+                
+                return {
+                    ...quote,
+                    daysOpen,
+                    priority
+                };
+            });
+            
+            // Sort quotes
+            filteredQuotes.sort((a, b) => {
+                let valueA, valueB;
+                
+                if (appState.sortField === 'cliente') {
+                    valueA = a.client;
+                    valueB = b.client;
+                } else if (appState.sortField === 'valor') {
+                    valueA = a.value;
+                    valueB = b.value;
+                } else if (appState.sortField === 'dias') {
+                    valueA = a.daysOpen;
+                    valueB = b.daysOpen;
+                } else if (appState.sortField === 'prioridade') {
+                    valueA = a.priority;
+                    valueB = b.priority;
+                } else if (appState.sortField === 'status') {
+                    valueA = a.status;
+                    valueB = b.status;
+                }
+                
+                if (typeof valueA === 'string') {
+                    return appState.sortDirection === 'asc' 
+                        ? valueA.localeCompare(valueB) 
+                        : valueB.localeCompare(valueA);
+                } else {
+                    return appState.sortDirection === 'asc' 
+                        ? valueA - valueB 
+                        : valueB - valueA;
+                }
+            });
+            
+            // Add quotes to table
+            filteredQuotes.forEach(quote => {
+                let priorityClass = 'priority-low';
+                let priorityText = 'Baixa';
+                
+                if (quote.priority > 8) {
+                    priorityClass = 'priority-max';
+                    priorityText = 'Máxima';
+                } else if (quote.priority > 5) {
+                    priorityClass = 'priority-high';
+                    priorityText = 'Alta';
+                } else if (quote.priority > 3) {
+                    priorityClass = 'priority-medium';
+                    priorityText = 'Média';
+                }
+                
+                const row = document.createElement('tr');
+                row.className = priorityClass;
+                row.innerHTML = `
+                    <td>${quote.client}</td>
+                    <td>R$ ${quote.value.toLocaleString('pt-BR')}</td>
+                    <td>${quote.daysOpen}</td>
+                    <td><span class="badge ${priorityClass.replace('priority-', 'badge-')}">${priorityText}</span></td>
+                    <td>${quote.status}</td>
+                    <td>${quote.responsible}</td>
+                `;
+                
+                row.addEventListener('click', () => {
+                    showQuoteDetails(quote.id);
+                });
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderReports() {
+            // Render detailed charts
+            renderTempoDetalhadoChart();
+            renderProdutividadeChart();
+            
+            // Render reports table
+            renderReportsTable();
+        }
+
+        function renderTempoDetalhadoChart() {
+            const ctx = document.getElementById('chart-tempo-detalhado').getContext('2d');
+            
+            // This would use real data in a complete implementation
+            const data = {
+                labels: ['A Receber', 'Análise', 'Fornecedores', 'Recebido', 'Comparação', 'Aprovação'],
+                datasets: [
+                    {
+                        label: 'Tempo Médio (dias)',
+                        data: [1.2, 2.5, 3.1, 0.8, 1.7, 1.2],
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'SLA Esperado (dias)',
+                        data: [1, 2, 2, 1, 1, 1],
+                        backgroundColor: 'rgba(46, 204, 113, 0.7)',
+                        borderColor: 'rgba(46, 204, 113, 1)',
+                        borderWidth: 1
+                    }
+                ]
+            };
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: data,
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderProdutividadeChart() {
+            const ctx = document.getElementById('chart-produtividade').getContext('2d');
+            
+            // This would use real data in a complete implementation
+            const data = {
+                labels: sampleData.responsibles,
+                datasets: [{
+                    label: 'Cotações Finalizadas',
+                    data: [12, 8, 15, 10, 7],
+                    backgroundColor: 'rgba(46, 204, 113, 0.7)',
+                    borderColor: 'rgba(46, 204, 113, 1)',
+                    borderWidth: 1
+                }]
+            };
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: data,
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderReportsTable() {
+            const table = document.getElementById('tabela-relatorios');
+            const tbody = table.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            // This would use real data in a complete implementation
+            sampleData.responsibles.forEach(responsible => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${responsible}</td>
+                    <td>${Math.floor(Math.random() * 20) + 5}</td>
+                    <td>${(Math.random() * 5 + 2).toFixed(1)}</td>
+                    <td>${Math.floor(Math.random() * 15) + 5}</td>
+                    <td>${Math.floor(Math.random() * 30) + 70}%</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function showQuoteDetails(quoteId) {
+            const quote = appState.quotes.find(q => q.id == quoteId);
+            if (!quote) return;
+            
+            appState.currentQuote = quote;
+            
+            // Populate modal fields
+            document.getElementById('detalhes-codigo').value = quote.code;
+            document.getElementById('detalhes-cliente').value = quote.client;
+            document.getElementById('detalhes-produto').value = quote.product;
+            document.getElementById('detalhes-valor').value = `R$ ${quote.value.toLocaleString('pt-BR')}`;
+            document.getElementById('detalhes-prazo').value = formatDate(quote.deadline);
+            document.getElementById('detalhes-responsavel').value = quote.responsible;
+            document.getElementById('detalhes-observacoes').value = quote.notes || '';
+            
+            // Render timeline
+            renderTimeline(quote);
+            
+            // Render attachments
+            renderAttachments(quote);
+            
+            // Show modal
+            document.getElementById('modal-detalhes').style.display = 'flex';
+        }
+
+        function renderTimeline(quote) {
+            const timeline = document.getElementById('detalhes-timeline');
+            timeline.innerHTML = '';
+            
+            quote.history.forEach(event => {
+                const item = document.createElement('div');
+                item.className = 'timeline-item';
+                item.innerHTML = `
+                    <div class="timeline-date">${formatDateTime(event.date)}</div>
+                    <div class="timeline-content">
+                        <strong>${event.step}</strong> por ${event.responsible}
+                    </div>
+                `;
+                timeline.appendChild(item);
+            });
+        }
+
+        function renderAttachments(quote) {
+            const list = document.getElementById('lista-anexos');
+            list.innerHTML = '';
+            
+            if (quote.attachments && quote.attachments.length > 0) {
+                quote.attachments.forEach(file => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <span>${file}</span>
+                        <div class="file-actions">
+                            <button class="btn btn-primary download-file">Download</button>
+                            <button class="btn btn-danger delete-file">Excluir</button>
+                        </div>
+                    `;
+                    list.appendChild(li);
+                });
+            } else {
+                list.innerHTML = '<li>Nenhum anexo encontrado</li>';
+            }
+        }
+
+        function hideModal() {
+            document.getElementById('modal-detalhes').style.display = 'none';
+        }
+
+        function salvarObservacoes() {
+            if (!appState.currentQuote) return;
+            
+            const observacoes = document.getElementById('detalhes-observacoes').value;
+            appState.currentQuote.notes = observacoes;
+            
+            saveQuotes();
+            alert('Observações salvas com sucesso!');
+        }
+
+        function enviarNotificacao() {
+            alert('Notificação enviada com sucesso!');
+        }
+
+        function reatribuirResponsavel() {
+            if (!appState.currentQuote) return;
+            
+            const novoResponsavel = document.getElementById('detalhes-responsavel').value;
+            appState.currentQuote.responsible = novoResponsavel;
+            
+            // Add to history
+            appState.currentQuote.history.push({
+                date: new Date().toISOString().split('T')[0],
+                step: 'Reatribuição',
+                responsible: `Sistema -> ${novoResponsavel}`
+            });
+            
+            saveQuotes();
+            renderKanban();
+            renderPriorities();
+        }
+
+        function handleFileUpload(e) {
+            if (!appState.currentQuote) return;
+            
+            const files = e.target.files;
+            if (!files || files.length === 0) return;
+            
+            if (!appState.currentQuote.attachments) {
+                appState.currentQuote.attachments = [];
+            }
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                appState.currentQuote.attachments.push(file.name);
+            }
+            
+            saveQuotes();
+            renderAttachments(appState.currentQuote);
+            
+            // Reset file input
+            e.target.value = '';
+        }
+
+        function exportarRelatorio() {
+            // Create CSV content
+            let csv = 'Relatório de Cotações\n\n';
+            csv += 'Código,Cliente,Produto/Serviço,Valor,Status,Responsável,Prazo\n';
+            
+            appState.quotes.forEach(quote => {
+                csv += `"${quote.code}","${quote.client}","${quote.product}",${quote.value},"${quote.status}","${quote.responsible}","${quote.deadline}"\n`;
+            });
+            
+            // Create blob and download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            saveAs(blob, 'relatorio-cotacoes.csv');
+        }
+
+        function novaCotacao() {
+            // Generate a new quote ID
+            const newId = Math.max(...appState.quotes.map(q => q.id)) + 1;
+            
+            // Create a new quote with default values
+            const newQuote = {
+                id: newId,
+                code: `COT-2023-${String(newId).padStart(3, '0')}`,
+                client: sampleData.clients[0],
+                product: 'Novo produto/serviço',
+                value: 0,
+                created: new Date().toISOString().split('T')[0],
+                deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                status: 'A Receber',
+                responsible: sampleData.responsibles[0],
+                history: [
+                    { 
+                        date: new Date().toISOString().split('T')[0], 
+                        step: 'Criação', 
+                        responsible: 'Sistema' 
+                    }
+                ],
+                notes: '',
+                attachments: []
+            };
+            
+            // Add to quotes array
+            appState.quotes.push(newQuote);
+            saveQuotes();
+            
+            // Show the new quote details
+            showQuoteDetails(newId);
+            
+            // Refresh views
+            renderDashboard();
+            renderKanban();
+            renderPriorities();
+        }
+
+        function saveQuotes() {
+            localStorage.setItem('quotes', JSON.stringify(appState.quotes));
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        function formatDateTime(dateTimeString) {
+            const date = new Date(dateTimeString);
+            return date.toLocaleString('pt-BR');
+        }
+    </script>
+</body>
+</html>
